@@ -1,5 +1,5 @@
 import { ft, m } from './length'
-import type { UnitId } from './units'
+import type { Unit, UnitId } from './units'
 
 export interface Target {
   /** As used in a sentence: "the Eiffel Tower" */
@@ -25,7 +25,8 @@ export interface Target {
 }
 
 export interface Round {
-  unit: UnitId
+  /** An Official Unit, or (chain mode) the previous round's target as a unit */
+  unit: UnitId | Unit
   target: Target
 }
 

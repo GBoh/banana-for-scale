@@ -6,9 +6,10 @@ export type Variant = 'a' | 'b'
 
 /**
  * 'day' is the legacy five-round mode; 'hilo' the first higher/lower variant (D30); 'hilo-v2' the
- * reworked game (D35–D47), saved under a new key because its days play different targets.
+ * reworked game (D35–D47), saved under a new key because its days play different targets; 'chain'
+ * the chain mode, where each target becomes the next round's unit.
  */
-export type Mode = 'day' | 'hilo' | 'hilo-v2'
+export type Mode = 'day' | 'hilo' | 'hilo-v2' | 'chain'
 
 const dayKey = (day: number, mode: Mode = 'day') => `bfs-poc:${mode}:${day}`
 const VARIANT_KEY = 'bfs-poc:variant'

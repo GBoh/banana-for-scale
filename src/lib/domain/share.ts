@@ -1,13 +1,14 @@
 import type { Day } from './days'
 import { answerOf, formatFinding } from './measure'
 import { arrowOf, bandOf, ratingOf, scoreOf } from './scoring'
-import { UNITS } from './units'
+import { unitOf } from './units'
 import { measurementNo } from './voice'
 
 export const totalOf = (day: Day, guesses: number[]) =>
   guesses.reduce((sum, g, i) => sum + scoreOf(g, answerOf(day[i])), 0)
 
-export function shareText(dayIndex: number, day: Day, guesses: number[], link: string) {
+/** `title` names the mode in the first line: "Measurement #001" or "The Chain #001". */
+export function shareText(dayIndex: number, day: Day, guesses: number[], link: string, title = 'Measurement') {
   const rows = guesses.map((g, i) => {
     const a = answerOf(day[i])
     const band = bandOf(g, a)
@@ -15,7 +16,7 @@ export function shareText(dayIndex: number, day: Day, guesses: number[], link: s
   })
   const total = totalOf(day, guesses)
   return [
-    `Banana for Scale: Measurement #${measurementNo(dayIndex)}`,
+    `Banana for Scale: ${title} #${measurementNo(dayIndex)}`,
     ...rows,
     `IBB finding: ${ratingOf(total)} (${total}/500)`,
     link,
@@ -23,12 +24,12 @@ export function shareText(dayIndex: number, day: Day, guesses: number[], link: s
 }
 
 /** Stands in for analytics in the POC: friends paste this back to you. */
-export function rawResults(dayIndex: number, day: Day, guesses: number[], variant: string) {
+export function rawResults(dayIndex: number, day: Day, guesses: number[], variant: string, mode = 'five-round') {
   const lines = guesses.map((g, i) => {
     const a = answerOf(day[i])
     return [
       `R${i + 1}`,
-      UNITS[day[i].unit].short,
+      unitOf(day[i]).short,
       day[i].target.name,
       `guess ${g}`,
       `answer ${formatFinding(a)}`,
@@ -37,7 +38,7 @@ export function rawResults(dayIndex: number, day: Day, guesses: number[], varian
     ].join(' | ')
   })
   return [
-    `BFS POC raw results: day ${dayIndex + 1}, variant ${variant.toUpperCase()}`,
+    `BFS POC raw results: ${mode}, day ${dayIndex + 1}, variant ${variant.toUpperCase()}`,
     ...lines,
     `total ${totalOf(day, guesses)}`,
   ].join('\n')

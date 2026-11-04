@@ -1,17 +1,31 @@
+<!--
+  Five measurements, one estimate each, scored on the log curve. Two modes share this screen:
+  'classic' plays five targets in five different units; 'chain' makes each target the next round's
+  unit (bananas into Robert Wadlow, Wadlows into Sue the T. rex, …), and decimals are expected.
+-->
 <script lang="ts">
   import { clearDay, copyText, loadGuesses, loadSystem, resolveVariant, saveGuesses } from './lib/client/storage'
+  import { CHAIN_DAYS, chainInBananas, chainPath } from './lib/domain/chain'
   import { DAYS } from './lib/domain/days'
   import { referenceText } from './lib/domain/length'
   import { answerOf, describeMiss, formatFinding, parseGuess } from './lib/domain/measure'
   import { arrowOf, bandOf, ratingOf, scoreOf } from './lib/domain/scoring'
   import { rawResults, shareText, totalOf } from './lib/domain/share'
-  import { UNITS } from './lib/domain/units'
+  import { unitOf } from './lib/domain/units'
   import { BUREAU_LINE, measurementNo, questionOf, statusLine, subjectOf } from './lib/domain/voice'
 import Lineup from './lib/Lineup.svelte'
   import Reveal from './lib/Reveal.svelte'
 
+  let { mode = 'classic' }: { mode?: 'classic' | 'chain' } = $props()
+  // The mode is fixed for the page (set by its entry script), so reading it once is intended.
+  // svelte-ignore state_referenced_locally
+  const chain = mode === 'chain'
+  const days = chain ? CHAIN_DAYS : DAYS
+  const store = chain ? 'chain' : 'day'
+  const title = chain ? 'The Chain' : 'Measurement'
+
   const variant = resolveVariant()
-  // D48: the unit choice made on the main game; this retired mode has no toggle of its own.
+  // D48: the unit choice made on the daily banana game; these modes have no toggle of their own.
   const system = loadSystem()
 
   let screen = $state<'home' | 'play' | 'results'>('home')
@@ -22,12 +36,12 @@ import Lineup from './lib/Lineup.svelte'
   let error = $state('')
   let revealDone = $state(false)
   let copied = $state('')
-  let saved = $state(DAYS.map((_, i) => loadGuesses(i)))
+  let saved = $state(days.map((_, i) => loadGuesses(i, store)))
 
-  const day = $derived(DAYS[dayIndex])
+  const day = $derived(days[dayIndex])
   const roundIndex = $derived(phase === 'request' ? guesses.length : guesses.length - 1)
   const round = $derived(day[Math.min(roundIndex, 4)])
-  const unit = $derived(UNITS[round.unit])
+  const unit = $derived(unitOf(round))
   const answer = $derived(answerOf(round))
   const requestNo = $derived(`${measurementNo(dayIndex)}-${roundIndex + 1}`)
 
@@ -36,7 +50,7 @@ import Lineup from './lib/Lineup.svelte'
 
   function openDay(i: number) {
     dayIndex = i
-    guesses = loadGuesses(i)
+    guesses = loadGuesses(i, store)
     copied = ''
     if (guesses.length >= 5) {
       screen = 'results'
@@ -49,7 +63,7 @@ import Lineup from './lib/Lineup.svelte'
   }
 
   function goHome() {
-    saved = DAYS.map((_, i) => loadGuesses(i))
+    saved = days.map((_, i) => loadGuesses(i, store))
     screen = 'home'
   }
 
@@ -62,7 +76,7 @@ import Lineup from './lib/Lineup.svelte'
     }
     // Saved before the finding is shown, so a reload can't undo a locked-in guess.
     guesses = [...guesses, guess]
-    saveGuesses(dayIndex, guesses)
+    saveGuesses(dayIndex, guesses, store)
     error = ''
     revealDone = false
     phase = 'finding'
@@ -79,7 +93,7 @@ import Lineup from './lib/Lineup.svelte'
   }
 
   async function share() {
-    const text = shareText(dayIndex, day, guesses, location.origin + location.pathname)
+    const text = shareText(dayIndex, day, guesses, location.origin + location.pathname, title)
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       try {
         await navigator.share({ text })
@@ -92,14 +106,14 @@ import Lineup from './lib/Lineup.svelte'
   }
 
   async function copyRaw() {
-    copied = (await copyText(rawResults(dayIndex, day, guesses, variant)))
+    copied = (await copyText(rawResults(dayIndex, day, guesses, variant, chain ? 'chain' : 'five-round')))
       ? 'Raw results copied. Send them to the Bureau.'
       : 'Copy failed.'
   }
 
   function eraseDay() {
-    if (!confirm(`Erase your estimates for Measurement #${measurementNo(dayIndex)}?`)) return
-    clearDay(dayIndex)
+    if (!confirm(`Erase your estimates for ${title} #${measurementNo(dayIndex)}?`)) return
+    clearDay(dayIndex, store)
     openDay(dayIndex)
   }
 
@@ -110,26 +124,33 @@ import Lineup from './lib/Lineup.svelte'
   <header class="home-head">
     <p class="label">International Bureau of Bananas</p>
     <h1>Banana for Scale</h1>
-    <p class="lede">
-      The Bureau requires five measurements a day, in its Official Units. Estimates are final. The
-      metric system is noted, not recognized.
-    </p>
+    {#if chain}
+      <p class="lede">
+        The Bureau requires a chain of five measurements. The first is in bananas; after that, each
+        thing you measure becomes the next unit. Decimals are welcome. Estimates are final.
+      </p>
+    {:else}
+      <p class="lede">
+        The Bureau requires five measurements a day, in its Official Units. Estimates are final. The
+        metric system is noted, not recognized.
+      </p>
+    {/if}
   </header>
 
-  <p class="switch"><a href="./index.html">← Back to the main game</a> · This five-round mode is retired (D35).</p>
+  <p class="switch"><a href="./index.html">← All games</a></p>
 
   <ul class="days">
-    {#each DAYS as _, i}
+    {#each days as _, i}
       {@const g = saved[i]}
-      {#if i % 7 === 0}
+      {#if !chain && i % 7 === 0}
         <li class="label set">Set {i / 7 + 1}</li>
       {/if}
       <li>
         <button class="secondary day" onclick={() => openDay(i)}>
-          <span>Measurement #{measurementNo(i)}</span>
+          <span>{title} #{measurementNo(i)}</span>
           <span class="status">
             {#if g.length >= 5}
-              {totalOf(DAYS[i], g)}/500
+              {totalOf(days[i], g)}/500
             {:else if g.length > 0}
               Request {g.length + 1} of 5
             {:else}
@@ -156,6 +177,12 @@ import Lineup from './lib/Lineup.svelte'
     <section class="card">
       <p class="label">Measurement request {requestNo}</p>
       <p class="bureau">{BUREAU_LINE}</p>
+      {#if chain && roundIndex > 0}
+        <p class="chain-note">
+          <span class="label">New unit</span> {capital(unit.shortSingular)}, which you just measured:
+          {formatFinding(answerOf(day[roundIndex - 1]))} {unitOf(day[roundIndex - 1]).short}.
+        </p>
+      {/if}
       <Lineup {round} />
       <h2 class="request">{questionOf(round)}</h2>
       <p class="convention"><span class="label">Bureau convention</span> {capital(round.target.convention)}.</p>
@@ -212,9 +239,15 @@ import Lineup from './lib/Lineup.svelte'
     <button class="link" onclick={goHome}>← All measurements</button>
   </nav>
   <section class="card results">
-    <p class="label">IBB official finding · Measurement #{measurementNo(dayIndex)}</p>
+    <p class="label">IBB official finding · {title} #{measurementNo(dayIndex)}</p>
     <p class="total"><strong>{total}</strong>/500</p>
     <h2>{ratingOf(total)}</h2>
+    {#if chain}
+      <p class="chain-path">{chainPath(dayIndex)}</p>
+      <p class="punchline">
+        So {day[day.length - 1].target.name} is <strong>{formatFinding(chainInBananas(day))} bananas</strong>.
+      </p>
+    {/if}
     <p class="stats">
       Bullseyes: {guesses.filter((g, i) => bandOf(g, answerOf(day[i])) === 5).length} ·
       Scored 90+: {guesses.filter((g, i) => bandOf(g, answerOf(day[i])) >= 4).length}
@@ -227,7 +260,7 @@ import Lineup from './lib/Lineup.svelte'
         <li>
           <span class="row">{bananas(bandOf(g, a))} {arrowOf(g, a)}</span>
           <span class="detail">
-            {subjectOf(r.target.name)}: <strong>{formatFinding(a)}</strong> {UNITS[r.unit].short}.
+            {subjectOf(r.target.name)}: <strong>{formatFinding(a)}</strong> {unitOf(r).short}.
             You said {g.toLocaleString('en-US')}. Score {scoreOf(g, a)}.
           </span>
         </li>
@@ -405,6 +438,19 @@ import Lineup from './lib/Lineup.svelte'
   }
   .results .total strong {
     font-size: 3rem;
+  }
+  .chain-note {
+    margin: 8px 0 0;
+    font-size: 0.9rem;
+  }
+  .chain-path {
+    margin: 10px 0 0;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+  }
+  .punchline {
+    margin: 6px 0 0;
   }
   .stats {
     color: var(--ink-soft);

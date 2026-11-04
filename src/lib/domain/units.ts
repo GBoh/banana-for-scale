@@ -11,7 +11,8 @@ export type UnitId =
   | 'statue-of-liberty'
 
 export interface Unit {
-  id: UnitId
+  /** A UnitId for the Official Units; a chain link's id for a target used as a unit (chain mode) */
+  id: string
   /** "Certified Reference Banana" */
   name: string
   /** "Certified Reference Bananas" */
@@ -130,3 +131,7 @@ export const UNITS: Record<UnitId, Unit> = {
     tag: 'LIBERTY',
   },
 }
+
+/** A round's unit: one of the Official Units, or (chain mode) the previous round's target. */
+export const unitOf = (round: { unit: UnitId | Unit }): Unit =>
+  typeof round.unit === 'string' ? UNITS[round.unit] : round.unit

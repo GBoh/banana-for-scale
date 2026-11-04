@@ -1,6 +1,6 @@
 import type { Round } from './days'
 import type { Band } from './scoring'
-import { UNITS } from './units'
+import { unitOf } from './units'
 
 export const measurementNo = (day: number) => String(day + 1).padStart(3, '0')
 
@@ -15,7 +15,7 @@ export const BUREAU_LINE = 'The Bureau requires a measurement.'
 
 /** The plain question (D26): "How many school buses, end to end, make the height of Big Ben?" */
 export const questionOf = (round: Round) =>
-  `How many ${UNITS[round.unit].short}, end to end, make the ${round.target.measure} of ${round.target.name}?`
+  `How many ${unitOf(round).short}, end to end, make the ${round.target.measure} of ${round.target.name}?`
 
 export function statusLine(band: Band, discrepancy: string, unitShort: string) {
   switch (band) {

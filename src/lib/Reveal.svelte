@@ -11,7 +11,7 @@
   import { onMount } from 'svelte'
   import type { Round } from './domain/days'
   import { answerOf, formatFinding } from './domain/measure'
-  import { UNITS } from './domain/units'
+  import { unitOf } from './domain/units'
   import { subjectOf } from './domain/voice'
 
   // `whole` rounds the Bureau's finding to a whole unit (higher/lower, D36).
@@ -19,7 +19,7 @@
     $props()
   const wholeFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
-  const unit = $derived(UNITS[round.unit])
+  const unit = $derived(unitOf(round))
   const answer = $derived(answerOf(round))
   const vertical = $derived(round.target.axis === 'y')
   const ut = $derived(unit.thickness)

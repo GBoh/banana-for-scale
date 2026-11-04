@@ -1,7 +1,7 @@
 import type { Round } from './days'
-import { UNITS } from './units'
+import { unitOf } from './units'
 
-export const answerOf = (round: Round) => round.target.inches / UNITS[round.unit].inches
+export const answerOf = (round: Round) => round.target.inches / unitOf(round).inches
 
 const fixed2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const fixed1 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })

@@ -5,12 +5,12 @@
 -->
 <script lang="ts">
   import type { Round } from './domain/days'
-  import { UNITS } from './domain/units'
+  import { unitOf } from './domain/units'
   import { subjectOf } from './domain/voice'
 
   let { round }: { round: Round } = $props()
 
-  const unit = $derived(UNITS[round.unit])
+  const unit = $derived(unitOf(round))
   const vertical = $derived(round.target.axis === 'y')
 
   // Tallest each may be drawn, in px. The unit stays smaller so the picture reads as small vs. big.

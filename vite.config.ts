@@ -2,17 +2,22 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 
+const page = (name: string) => fileURLToPath(new URL(`./${name}.html`, import.meta.url))
+
 export default defineConfig({
   plugins: [svelte()],
   base: './',
   build: {
     rollupOptions: {
-      // The higher/lower game is the homepage (D35); the five-round mode is retired to legacy.html;
-      // hilo.html redirects old links to the homepage.
+      // The homepage picks a game: five measurements (classic.html), the daily banana (daily.html,
+      // the higher/lower game) or the chain (chain.html). legacy.html and hilo.html redirect old links.
       input: {
-        main: fileURLToPath(new URL('./index.html', import.meta.url)),
-        legacy: fileURLToPath(new URL('./legacy.html', import.meta.url)),
-        hilo: fileURLToPath(new URL('./hilo.html', import.meta.url)),
+        main: page('index'),
+        classic: page('classic'),
+        daily: page('daily'),
+        chain: page('chain'),
+        legacy: page('legacy'),
+        hilo: page('hilo'),
       },
     },
   },

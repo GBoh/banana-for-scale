@@ -165,6 +165,8 @@
     <UnitToggle bind:system />
   </header>
 
+  <p class="switch"><a href="./index.html">← All games</a></p>
+
   <div class="legend" aria-label="How the Bureau responds">
     {#each LEGEND as { heading, stages }}
       <p class="label">{heading}</p>
@@ -199,7 +201,6 @@
     {/each}
   </ul>
 
-  <p class="switch"><a href="./legacy.html">Five-round mode (retired) →</a></p>
   <p class="label foot">Proof of concept · build {variant.toUpperCase()}</p>
 {:else if screen === 'play'}
   <nav class="top">
