@@ -16,6 +16,7 @@ import {
   isPeel,
   isSolved,
   play,
+  ripenessOf,
   scoreText,
 } from './hilo'
 
@@ -62,7 +63,7 @@ describe('distance bands (D39)', () => {
 describe('a round (D37, D38, D40, D45, D47)', () => {
   const answer = 952.21 // the Washington Monument
 
-  it('gives arrows and bands before solving, then no direction', () => {
+  it('gives ripeness before solving, then no direction', () => {
     const s = play([100, 400, 800, 930, 960], answer)
     expect(s.feedback).toEqual([
       { kind: 'miss', dir: 'higher', band: 3 },
@@ -74,7 +75,8 @@ describe('a round (D37, D38, D40, D45, D47)', () => {
     expect(s.solvedAt).toBe(4)
     expect(s.over).toBe(false)
     expect(scoreText(s)).toBe('Solved 4/6')
-    expect(cellsOf(s)).toBe('🟥🟧🟨🟩⬜')
+    expect(cellsOf(s)).toBe('🟩🟩🟩🟨⬜')
+    expect(s.feedback.map(ripenessOf)).toEqual(['green', 'greenish', 'tipped', 'ripe', 'unknown'])
   })
 
   it('ends on the Golden Peel, keeping the solving guess as the score', () => {
@@ -86,7 +88,7 @@ describe('a round (D37, D38, D40, D45, D47)', () => {
   it('a Golden Peel on the solving guess counts as both', () => {
     const s = play([700, 950], answer)
     expect(s).toMatchObject({ solvedAt: 2, peeled: true, over: true })
-    expect(cellsOf(s)).toBe('🟨🍌')
+    expect(cellsOf(s)).toBe('🟩🍌')
   })
 
   it('ends after 6 guesses, unsolved', () => {
@@ -118,6 +120,19 @@ describe('a round (D37, D38, D40, D45, D47)', () => {
         expect(Math.round(a)).toBeLessThanOrEqual(range.max!)
       }
     }
+  })
+})
+
+describe('ripeness (D49)', () => {
+  it('green is too low, spotted and brown too high, further from yellow the further off', () => {
+    const stage = (g: number) => ripenessOf(play([g], 1000).feedback[0])
+    expect([100, 500, 800, 1000, 1030, 1200, 2000, 5000].map(stage)).toEqual([
+      'green', 'greenish', 'tipped', 'perfect', 'ripe', 'speckled', 'spotted', 'brown',
+    ])
+  })
+
+  it('over-ripe guesses share as brown cells', () => {
+    expect(cellsOf(play([5000, 1200, 1030], 1000))).toBe('🟫🟫🟨')
   })
 })
 
@@ -220,13 +235,13 @@ describe('clues (D41, D46)', () => {
   })
 })
 
-describe('share (D44)', () => {
+describe('share (D44, D49)', () => {
   it('is one row of cells, the score and the Golden Peel', () => {
     const a = hiloAnswer(0)
     const guesses = [Math.round(a / 4), Math.round(a / 2), Math.round(a * 0.97), Math.round(a)]
     const text = hiloShareText(0, guesses, 'https://x').split('\n')
     expect(text[0]).toBe('Banana for Scale: Measurement #001')
-    expect(text[1]).toMatch(/^🟥🟧🟩🍌 Solved 3\/6 · Golden Peel$/)
+    expect(text[1]).toMatch(/^🟩🟩🟨🍌 Solved 3\/6 · Golden Peel$/)
     expect(text[2]).toBe('https://x')
   })
 })

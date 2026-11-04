@@ -1,7 +1,7 @@
 <!--
-  The higher/lower game, the homepage (D35–D47, BFS Playtest 3): one measurement a day in whole
-  bananas, up to 6 guesses. Arrows and distance bands before solving, a clue after each miss, a
-  range lock on the input, then "Solved" at ±5% and an optional chase for the Golden Peel (±0.5%),
+  The higher/lower game, the homepage (D35–D49, BFS Playtest 3): one measurement a day in whole
+  bananas, up to 6 guesses. Before solving, a banana's ripeness gives the direction and distance (D49),
+  with a clue after each miss and a range lock on the input; then "Solved" at ±5% and an optional chase for the Golden Peel (±0.5%),
   with no direction given once solved.
 -->
 <script lang="ts">
@@ -18,10 +18,10 @@
   } from './lib/client/storage'
   import { clueFor, scaleCard } from './lib/domain/clues'
   import {
-    FEEDBACK_LABEL,
     HILO_DAYS,
     MAX_GUESSES,
-    arrowsOf,
+    RIPENESS_LABEL,
+    RIPENESS_MEANING,
     cellsOf,
     checkGuess,
     closestOf,
@@ -34,7 +34,9 @@
     hiloShareText,
     play,
     rangeText,
+    ripenessOf,
     scoreText,
+    type Ripeness,
     type RoundState,
   } from './lib/domain/hilo'
   import { referenceText } from './lib/domain/length'
@@ -43,6 +45,7 @@
   import { BUREAU_LINE, measurementNo, questionOf, subjectOf } from './lib/domain/voice'
   import Lineup from './lib/Lineup.svelte'
   import Reveal from './lib/Reveal.svelte'
+  import RipeBanana from './lib/RipeBanana.svelte'
   import UnitToggle from './lib/UnitToggle.svelte'
 
   const MODE = 'hilo-v2'
@@ -141,6 +144,13 @@
   }
 
   const focus = (node: HTMLInputElement) => node.focus()
+
+  // D49: the legend, from too low to too high.
+  const LEGEND: { heading: string; stages: Ripeness[] }[] = [
+    { heading: 'Too low: go higher', stages: ['green', 'greenish', 'tipped'] },
+    { heading: 'The goal', stages: ['ripe', 'perfect'] },
+    { heading: 'Too high: go lower', stages: ['speckled', 'spotted', 'brown'] },
+  ]
 </script>
 
 {#if screen === 'home'}
@@ -149,18 +159,25 @@
     <h1>Banana for Scale</h1>
     <p class="lede">
       The Bureau requires one measurement a day, in whole bananas. You have {MAX_GUESSES} estimates.
-      Land within 5% to solve it. Within 0.5% earns the Golden Peel.
+      Too low and the banana comes back green; too high and it comes back spotted. Land within 5% for a
+      ripe banana. Within 0.5% earns the Golden Peel: a perfect one.
     </p>
     <UnitToggle bind:system />
   </header>
 
-  <ul class="legend" aria-label="How the Bureau responds">
-    <li><span class="sym">⬆⬆⬆</span> more than 3× off</li>
-    <li><span class="sym">⬆⬆</span> 1.5× to 3× off</li>
-    <li><span class="sym">⬆</span> within 1.5×</li>
-    <li><span class="sym">🟩</span> Solved, within 5%</li>
-    <li><span class="sym">🍌</span> The Golden Peel, within 0.5%</li>
-  </ul>
+  <div class="legend" aria-label="How the Bureau responds">
+    {#each LEGEND as { heading, stages }}
+      <p class="label">{heading}</p>
+      <ul>
+        {#each stages as stage}
+          <li>
+            <RipeBanana {stage} width={60} />
+            <span><strong>{RIPENESS_LABEL[stage]}</strong> · {RIPENESS_MEANING[stage]}</span>
+          </li>
+        {/each}
+      </ul>
+    {/each}
+  </div>
 
   <ul class="days">
     {#each HILO_DAYS as _, i}
@@ -223,7 +240,7 @@
           <div class="row">
             <span class="n">{i + 1}</span>
             <span class="g">{fmt(g)}</span>
-            <span class="dir">{f.kind === 'miss' ? arrowsOf(f) : FEEDBACK_LABEL(f)}</span>
+            <span class="dir"><RipeBanana stage={ripenessOf(f)} width={56} label /></span>
           </div>
           {#if f.kind === 'miss'}
             <p class="clue">{clueFor(g, answer, round.target.name, i, system).text}</p>
@@ -270,7 +287,7 @@
       <p class="cells">{cellsOf(rs)}</p>
       {#if rs.peeled}
         <div class="badge" role="img" aria-label="Achievement: the Golden Peel">
-          <span class="peel">🍌</span>
+          <span class="peel"><RipeBanana stage="perfect" width={60} /></span>
           <span>
             <span class="label">Achievement</span>
             <strong>The Golden Peel</strong>
@@ -282,10 +299,11 @@
       <dl class="report">
         <dt>Finding</dt>
         <dd><strong>{findingText(answer)} {banana.namePlural}</strong></dd>
-        <dt>Reference values <UnitToggle bind:system /></dt>
+        <dt>Reference values</dt>
         <dd>
           {subjectOf(round.target.name)}: {referenceText(round.target, system)}. {banana.name}:
           {referenceText(banana, system)}.
+          <span class="units"><UnitToggle bind:system /></span>
         </dd>
       </dl>
 
@@ -296,7 +314,7 @@
             <div class="row">
               <span class="n">{i + 1}</span>
               <span class="g">{fmt(g)}</span>
-              <span class="dir">{describeMiss(g, answer)}</span>
+              <span class="dir"><RipeBanana stage={ripenessOf(f)} width={40} /> {describeMiss(g, answer)}</span>
             </div>
           </li>
         {/each}
@@ -324,17 +342,23 @@
     color: var(--ink-soft);
   }
   .legend {
+    margin: 0 0 20px;
+    font-size: 0.92rem;
+  }
+  .legend .label {
+    margin: 10px 0 2px;
+  }
+  .legend ul {
     list-style: none;
     padding: 0;
-    margin: 0 0 20px;
+    margin: 0;
     display: grid;
     gap: 2px;
-    font-size: 0.95rem;
   }
-  .sym {
-    display: inline-block;
-    min-width: 3.2em;
-    font-family: var(--mono);
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
   .days {
     list-style: none;
@@ -462,9 +486,7 @@
     overflow-wrap: anywhere;
   }
   .history .dir {
-    font-family: var(--mono);
     white-space: nowrap;
-    font-weight: 600;
   }
   .clue {
     margin: 4px 0 0 calc(1.5rem + 10px);
@@ -554,7 +576,7 @@
     width: fit-content;
   }
   .badge .peel {
-    font-size: 2rem;
+    display: flex;
   }
   .badge .label {
     display: block;
@@ -580,6 +602,10 @@
   }
   .report dd {
     margin: 0;
+  }
+  .report .units {
+    display: block;
+    margin-top: 6px;
   }
   .actions {
     display: grid;

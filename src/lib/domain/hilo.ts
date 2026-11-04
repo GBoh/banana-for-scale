@@ -1,7 +1,7 @@
 // The higher/lower game (D35–D47, BFS Playtest 3): one measurement a day, always in whole
 // bananas, up to 6 guesses. A guess within ±5% solves the round; the player may keep going for the
-// Golden Peel (±0.5%, or the nearest whole banana). Before solving, every guess gets an arrow and a
-// distance band; from the solving guess on, no direction is given (D47).
+// Golden Peel (±0.5%, or the nearest whole banana). Before solving, every guess gets a banana whose
+// ripeness gives the direction and distance (D49); from the solving guess on, no direction (D47).
 
 import { DAYS, type Round, type Target } from './days'
 import { answerOf } from './measure'
@@ -129,39 +129,87 @@ export function checkGuess(
   return { ok: true, guess: n }
 }
 
-export const arrowsOf = (f: Feedback) =>
-  f.kind === 'miss' ? (f.dir === 'higher' ? '⬆' : '⬇').repeat(f.band) : ''
+// D49: the feedback is a banana's ripeness. Under-ripe (green) means the guess is too low, over-ripe
+// (spotted, then brown) too high; the further off, the further from yellow. Ripe yellow is Solved and
+// the flawless yellow banana is the Golden Peel. Every stage also has a word, for colorblind players.
+export type Ripeness =
+  | 'green'
+  | 'greenish'
+  | 'tipped'
+  | 'ripe'
+  | 'perfect'
+  | 'speckled'
+  | 'spotted'
+  | 'brown'
+  /** After solving: no direction is given (D47), so the banana can't say which way */
+  | 'unknown'
 
-const BAND_TEXT: Record<Band, string> = {
-  3: 'More than 3× off.',
-  2: 'Between 1.5× and 3× off.',
-  1: 'Within 1.5×, but outside tolerance.',
+export function ripenessOf(f: Feedback): Ripeness {
+  switch (f.kind) {
+    case 'miss':
+      return f.dir === 'higher'
+        ? (({ 3: 'green', 2: 'greenish', 1: 'tipped' }) as const)[f.band]
+        : (({ 3: 'brown', 2: 'spotted', 1: 'speckled' }) as const)[f.band]
+    case 'solved':
+      return 'ripe'
+    case 'peel':
+      return 'perfect'
+    case 'not-quite':
+      return 'unknown'
+  }
+}
+
+/** The word shown under each banana. */
+export const RIPENESS_LABEL: Record<Ripeness, string> = {
+  green: 'Very under-ripe',
+  greenish: 'Under-ripe',
+  tipped: 'Nearly ripe',
+  ripe: 'Ripe',
+  perfect: 'Perfect',
+  speckled: 'Slightly over-ripe',
+  spotted: 'Over-ripe',
+  brown: 'Very over-ripe',
+  unknown: 'Not quite',
+}
+
+/** What each stage means, for the legend and the status line. */
+export const RIPENESS_MEANING: Record<Ripeness, string> = {
+  green: 'more than 3× too low',
+  greenish: '1.5× to 3× too low',
+  tipped: 'within 1.5×, too low',
+  ripe: 'Solved, within 5%',
+  perfect: 'The Golden Peel, within 0.5%',
+  speckled: 'within 1.5×, too high',
+  spotted: '1.5× to 3× too high',
+  brown: 'more than 3× too high',
+  unknown: 'solved, but not the Golden Peel',
 }
 
 /** The Bureau's line after a guess that didn't end the round. */
 export function feedbackLine(f: Feedback): string {
+  const r = ripenessOf(f)
   switch (f.kind) {
     case 'miss':
-      return `${f.dir === 'higher' ? 'Higher' : 'Lower'}. ${BAND_TEXT[f.band]}`
+      return `${RIPENESS_LABEL[r]}: ${RIPENESS_MEANING[r]}. Go ${f.dir}.`
     case 'solved':
-      return 'Solved: within 5%. The Golden Peel requires ±0.5%. From here the Bureau gives no direction.'
+      return 'Ripe: solved, within 5%. The Golden Peel requires ±0.5%. From here the Bureau gives no direction.'
     case 'not-quite':
-      return 'Not the Golden Peel. The Bureau gives no direction.'
+      return 'Ripe, but not perfect. The Bureau gives no direction.'
     case 'peel':
-      return 'The Golden Peel.'
+      return 'Perfect. The Golden Peel.'
   }
 }
 
-export const FEEDBACK_LABEL = (f: Feedback) =>
-  ({ miss: '', solved: 'Solved', peel: 'Golden Peel', 'not-quite': 'Not quite' })[f.kind]
-
-/** D44: 🟥 more than 3× off, 🟧 1.5–3×, 🟨 within 1.5×, 🟩 solved, 🍌 Golden Peel, ⬜ not quite. */
+/**
+ * D49 (replacing D44's distance cells): 🟩 under-ripe, 🟫 over-ripe, 🟨 ripe (solved), 🍌 the Golden
+ * Peel, ⬜ not quite. The share grid shows only which side each guess was on, not how far.
+ */
 export function cellOf(f: Feedback): string {
   switch (f.kind) {
     case 'miss':
-      return ({ 3: '🟥', 2: '🟧', 1: '🟨' } as const)[f.band]
+      return f.dir === 'higher' ? '🟩' : '🟫'
     case 'solved':
-      return '🟩'
+      return '🟨'
     case 'peel':
       return '🍌'
     case 'not-quite':
