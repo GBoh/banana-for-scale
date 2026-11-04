@@ -21,8 +21,10 @@ export interface Unit {
   /** Picture caption in the request: "banana" */
   shortSingular: string
   inches: number
-  /** Shown in the finding's reference values and in Variant B */
+  /** The source value, in the system it was published in; converted for players using the other (D48) */
   ref: string
+  /** What the value covers, shown after it: "tip to tip, straight line" */
+  note: string
   /** Placeholder art: depth of the unit's box as a fraction of its length */
   thickness: number
   /** Placeholder art: short label drawn inside the box */
@@ -38,7 +40,8 @@ export const UNITS: Record<UnitId, Unit> = {
     short: 'bananas',
     shortSingular: 'banana',
     inches: inches(7),
-    ref: '7.00 in, tip to tip, straight line',
+    ref: '7.00 in',
+    note: 'tip to tip, straight line',
     thickness: 0.9,
     tag: '🍌',
   },
@@ -49,7 +52,8 @@ export const UNITS: Record<UnitId, Unit> = {
     short: 'hot dogs',
     shortSingular: 'hot dog',
     inches: inches(6),
-    ref: '6.00 in, frankfurter, unbunned',
+    ref: '6.00 in',
+    note: 'frankfurter, unbunned',
     thickness: 0.17,
     tag: 'HOT DOG',
   },
@@ -60,7 +64,8 @@ export const UNITS: Record<UnitId, Unit> = {
     short: 'washing machines',
     shortSingular: 'washing machine',
     inches: inches(39),
-    ref: '39 in, full-size front-loader, floor to top, no pedestal',
+    ref: '39 in',
+    note: 'full-size front-loader, floor to top, no pedestal',
     thickness: 0.69,
     tag: 'WASHER',
   },
@@ -71,7 +76,8 @@ export const UNITS: Record<UnitId, Unit> = {
     short: 'giraffes',
     shortSingular: 'giraffe',
     inches: m(5),
-    ref: '5.0 m (16 ft 5 in), adult, ground to ossicone tips',
+    ref: '5.0 m',
+    note: 'adult, ground to ossicone tips',
     thickness: 0.8,
     tag: 'GIRAFFE',
   },
@@ -82,7 +88,8 @@ export const UNITS: Record<UnitId, Unit> = {
     short: 'school buses',
     shortSingular: 'school bus',
     inches: ft(40),
-    ref: '40 ft, full-size Type C, bumper to bumper',
+    ref: '40 ft',
+    note: 'full-size Type C, bumper to bumper',
     thickness: 0.26,
     tag: 'SCHOOL BUS',
   },
@@ -93,7 +100,8 @@ export const UNITS: Record<UnitId, Unit> = {
     short: 'blue whales',
     shortSingular: 'blue whale',
     inches: m(23.8),
-    ref: '23.8 m (78 ft), adult',
+    ref: '23.8 m',
+    note: 'adult',
     thickness: 0.15,
     tag: 'BLUE WHALE',
   },
@@ -104,7 +112,8 @@ export const UNITS: Record<UnitId, Unit> = {
     short: 'football fields',
     shortSingular: 'football field',
     inches: ft(300),
-    ref: '100 yd (300 ft), goal line to goal line, end zones not included',
+    ref: '300 ft',
+    note: 'goal line to goal line, end zones not included',
     thickness: 0.05,
     tag: 'FOOTBALL FIELD',
   },
@@ -115,7 +124,8 @@ export const UNITS: Record<UnitId, Unit> = {
     short: 'Statues of Liberty',
     shortSingular: 'Statue of Liberty',
     inches: ft(305, 1),
-    ref: '305 ft 1 in, ground to torch, including pedestal',
+    ref: '305 ft 1 in',
+    note: 'ground to torch, including pedestal',
     thickness: 0.3,
     tag: 'LIBERTY',
   },

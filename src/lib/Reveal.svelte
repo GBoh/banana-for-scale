@@ -14,7 +14,10 @@
   import { UNITS } from './domain/units'
   import { subjectOf } from './domain/voice'
 
-  let { round, guess, ondone }: { round: Round; guess: number; ondone: () => void } = $props()
+  // `whole` rounds the Bureau's finding to a whole unit (higher/lower, D36).
+  let { round, guess, ondone, whole = false }: { round: Round; guess: number; ondone: () => void; whole?: boolean } =
+    $props()
+  const wholeFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
   const unit = $derived(UNITS[round.unit])
   const answer = $derived(answerOf(round))
@@ -177,7 +180,7 @@
     </div>
     <div class="counter bureau" class:waiting={!bureauOn}>
       <span class="label">Bureau finding</span>
-      <span class="number">{formatFinding(bureau)}</span>
+      <span class="number">{whole ? wholeFormat.format(bureau) : formatFinding(bureau)}</span>
       <span class="unit">{unit.short}</span>
     </div>
   </div>

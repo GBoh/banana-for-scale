@@ -1,87 +1,118 @@
 <!--
-  The higher/lower variant (D30–D34, BFS Playtest 2): one measurement a day in bananas, up to 5
-  guesses, an arrow and a tier after each, a 0–15 area score. Its own page, saved separately from
-  the five-round mode.
+  The higher/lower game, the homepage (D35–D47, BFS Playtest 3): one measurement a day in whole
+  bananas, up to 6 guesses. Arrows and distance bands before solving, a clue after each miss, a
+  range lock on the input, then "Solved" at ±5% and an optional chase for the Golden Peel (±0.5%),
+  with no direction given once solved.
 -->
 <script lang="ts">
-  import { clearDay, copyText, loadGuesses, resolveVariant, saveGuesses } from './lib/client/storage'
   import {
+    clearDay,
+    copyText,
+    loadGuesses,
+    loadStopped,
+    loadSystem,
+    resolveVariant,
+    saveGuesses,
+    saveStopped,
+    saveSystem,
+  } from './lib/client/storage'
+  import { clueFor, scaleCard } from './lib/domain/clues'
+  import {
+    FEEDBACK_LABEL,
     HILO_DAYS,
     MAX_GUESSES,
-    TIER_CELLS,
-    TIER_NAMES,
-    TIER_WINDOWS,
-    areaScore,
-    bestTierOf,
+    arrowsOf,
     cellsOf,
+    checkGuess,
     closestOf,
-    directionOf,
     feedbackLine,
     findingLine,
+    findingText,
+    fmt,
     hiloAnswer,
     hiloRawResults,
     hiloShareText,
-    isOver,
-    tierOf,
+    play,
+    rangeText,
+    scoreText,
+    type RoundState,
   } from './lib/domain/hilo'
-  import { describeMiss, formatFinding, parseGuess } from './lib/domain/measure'
+  import { referenceText } from './lib/domain/length'
+  import { describeMiss } from './lib/domain/measure'
   import { UNITS } from './lib/domain/units'
   import { BUREAU_LINE, measurementNo, questionOf, subjectOf } from './lib/domain/voice'
   import Lineup from './lib/Lineup.svelte'
   import Reveal from './lib/Reveal.svelte'
+  import UnitToggle from './lib/UnitToggle.svelte'
 
+  const MODE = 'hilo-v2'
   const variant = resolveVariant()
   const banana = UNITS.banana
 
   let screen = $state<'home' | 'play' | 'results'>('home')
   let dayIndex = $state(0)
   let guesses = $state<number[]>([])
+  let stopped = $state(false)
   let input = $state('')
   let error = $state('')
   let revealDone = $state(false)
   let copied = $state('')
-  let saved = $state(HILO_DAYS.map((_, i) => loadGuesses(i, 'hilo')))
+  let saved = $state(loadAll())
+  let system = $state(loadSystem())
+  $effect(() => saveSystem(system))
 
   const round = $derived(HILO_DAYS[dayIndex])
   const answer = $derived(hiloAnswer(dayIndex))
-  const last = $derived(guesses.at(-1))
+  const rs = $derived(play(guesses, answer))
+  const card = $derived(scaleCard(answer, round.target.name, system))
+  const last = $derived(rs.feedback.at(-1))
+
+  function loadAll() {
+    return HILO_DAYS.map((_, i) => ({ g: loadGuesses(i, MODE), stopped: loadStopped(i, MODE) }))
+  }
 
   const capital = (s: string) => s[0].toUpperCase() + s.slice(1)
-  const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 3 })
-  const arrow = (g: number, a: number) =>
-    ({ higher: '⬆️ Higher', lower: '⬇️ Lower', exact: '🎯 Exact' })[directionOf(g, a)]
+  const finished = (s: RoundState, stop: boolean) => s.over || (stop && s.solvedAt !== null)
 
   function openDay(i: number) {
     dayIndex = i
-    guesses = loadGuesses(i, 'hilo')
+    guesses = loadGuesses(i, MODE)
+    stopped = loadStopped(i, MODE)
     copied = ''
     input = ''
     error = ''
     revealDone = false
-    screen = isOver(guesses, hiloAnswer(i)) ? 'results' : 'play'
+    screen = finished(play(guesses, hiloAnswer(i)), stopped) ? 'results' : 'play'
   }
 
   function goHome() {
-    saved = HILO_DAYS.map((_, i) => loadGuesses(i, 'hilo'))
+    saved = loadAll()
     screen = 'home'
   }
 
   function submit(event: SubmitEvent) {
     event.preventDefault()
-    const guess = parseGuess(input)
-    if (guess === null) {
-      error = 'The Bureau requires a positive number.'
+    const checked = checkGuess(input, guesses, answer)
+    if (!checked.ok) {
+      error = checked.reason
       return
     }
     // Saved before any feedback is shown, so a reload can't take a guess back.
-    guesses = [...guesses, guess]
-    saveGuesses(dayIndex, guesses, 'hilo')
+    guesses = [...guesses, checked.guess]
+    saveGuesses(dayIndex, guesses, MODE)
     error = ''
     input = ''
-    if (isOver(guesses, answer)) {
+    if (play(guesses, answer).over) {
       revealDone = false
       screen = 'results'
     }
+  }
+
+  function stop() {
+    stopped = true
+    saveStopped(dayIndex, MODE)
+    revealDone = false
+    screen = 'results'
   }
 
   async function share() {
@@ -105,7 +136,7 @@
 
   function eraseDay() {
     if (!confirm(`Erase your estimates for Measurement #${measurementNo(dayIndex)}?`)) return
-    clearDay(dayIndex, 'hilo')
+    clearDay(dayIndex, MODE)
     openDay(dayIndex)
   }
 
@@ -114,34 +145,34 @@
 
 {#if screen === 'home'}
   <header class="home-head">
-    <p class="label">International Bureau of Bananas · Higher or lower</p>
+    <p class="label">International Bureau of Bananas</p>
     <h1>Banana for Scale</h1>
     <p class="lede">
-      The Bureau requires one measurement a day, in bananas. You have {MAX_GUESSES} estimates. After
-      each, the Bureau says higher or lower, and how close you are.
+      The Bureau requires one measurement a day, in whole bananas. You have {MAX_GUESSES} estimates.
+      Land within 5% to solve it. Within 0.5% earns the Golden Peel.
     </p>
+    <UnitToggle bind:system />
   </header>
 
-  <p class="switch"><a href="./index.html">← Five-round mode</a></p>
-
-  <ul class="tiers" aria-label="Tiers">
-    {#each [1, 2, 3] as const as t}
-      <li><span>{TIER_CELLS[t]}</span> {TIER_NAMES[t]} <span class="window">{TIER_WINDOWS[t]}</span></li>
-    {/each}
+  <ul class="legend" aria-label="How the Bureau responds">
+    <li><span class="sym">⬆⬆⬆</span> more than 3× off</li>
+    <li><span class="sym">⬆⬆</span> 1.5× to 3× off</li>
+    <li><span class="sym">⬆</span> within 1.5×</li>
+    <li><span class="sym">🟩</span> Solved, within 5%</li>
+    <li><span class="sym">🍌</span> The Golden Peel, within 0.5%</li>
   </ul>
 
   <ul class="days">
     {#each HILO_DAYS as _, i}
-      {@const g = saved[i]}
-      {@const a = hiloAnswer(i)}
+      {@const s = play(saved[i].g, hiloAnswer(i))}
       <li>
         <button class="secondary day" onclick={() => openDay(i)}>
           <span>Measurement #{measurementNo(i)}</span>
           <span class="status">
-            {#if isOver(g, a)}
-              {cellsOf(g, a)} {areaScore(g, a)}/15
-            {:else if g.length > 0}
-              Estimate {g.length + 1} of {MAX_GUESSES}
+            {#if finished(s, saved[i].stopped)}
+              {cellsOf(s)} {s.solvedAt ? `${s.solvedAt}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`}
+            {:else if saved[i].g.length > 0}
+              Estimate {saved[i].g.length + 1} of {MAX_GUESSES}
             {:else}
               Not started
             {/if}
@@ -151,7 +182,8 @@
     {/each}
   </ul>
 
-  <p class="label foot">Proof of concept · higher/lower · build {variant.toUpperCase()}</p>
+  <p class="switch"><a href="./legacy.html">Five-round mode (retired) →</a></p>
+  <p class="label foot">Proof of concept · build {variant.toUpperCase()}</p>
 {:else if screen === 'play'}
   <nav class="top">
     <button class="link" onclick={goHome}>← All measurements</button>
@@ -169,42 +201,60 @@
     <h2 class="request">{questionOf(round)}</h2>
     <p class="convention"><span class="label">Bureau convention</span> {capital(round.target.convention)}.</p>
     {#if variant === 'b'}
-      <p class="spec">A {banana.name} is {banana.ref}.</p>
+      <p class="spec">A {banana.name} is {referenceText(banana, system)}.</p>
     {/if}
   </section>
+
+  <aside class="scale" aria-label="For scale">
+    <div class="scale-head">
+      <p class="label">For scale</p>
+      <UnitToggle bind:system />
+    </div>
+    <ul>
+      {#each card as line}<li>{line}</li>{/each}
+    </ul>
+  </aside>
 
   {#if guesses.length > 0}
     <ol class="history" aria-label="Your estimates">
       {#each guesses as g, i}
-        {@const t = tierOf(g, answer)}
-        <li>
-          <span class="n">{i + 1}</span>
-          <span class="g">{fmt(g)}</span>
-          <span class="dir">{arrow(g, answer)}</span>
-          <span class="tier t{t}">{TIER_CELLS[t]} {t ? TIER_NAMES[t] : '—'}</span>
+        {@const f = rs.feedback[i]}
+        <li class={f.kind}>
+          <div class="row">
+            <span class="n">{i + 1}</span>
+            <span class="g">{fmt(g)}</span>
+            <span class="dir">{f.kind === 'miss' ? arrowsOf(f) : FEEDBACK_LABEL(f)}</span>
+          </div>
+          {#if f.kind === 'miss'}
+            <p class="clue">{clueFor(g, answer, round.target.name, i, system).text}</p>
+          {/if}
         </li>
       {/each}
     </ol>
-    {#if last !== undefined}
-      <p class="status-line" class:good={tierOf(last, answer) >= 1} role="status">{feedbackLine(last, answer)}</p>
+    {#if last}
+      <p class="status-line" class:good={last.kind !== 'miss'} role="status">{feedbackLine(last)}</p>
     {/if}
   {/if}
 
   <form class="answer" onsubmit={submit} novalidate>
     <label class="label" for="guess">
       Estimate {guesses.length + 1} of {MAX_GUESSES}
+      {#if guesses.length > 0}<span class="range">· admissible: {rangeText(rs.range)}</span>{/if}
     </label>
     <div class="field">
-      <input id="guess" use:focus bind:value={input} type="text" inputmode="decimal"
+      <input id="guess" use:focus bind:value={input} type="text" inputmode="numeric"
         autocomplete="off" placeholder="0" aria-describedby="guess-unit" />
       <span id="guess-unit">{banana.short}</span>
     </div>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
-    <button type="submit" disabled={!input.trim()}>Submit estimate</button>
+    <button type="submit" disabled={!input.trim()}>
+      {rs.solvedAt ? 'Try for the Golden Peel' : 'Submit estimate'}
+    </button>
+    {#if rs.solvedAt}
+      <button type="button" class="secondary" onclick={stop}>Stop here: solved in {rs.solvedAt}</button>
+    {/if}
   </form>
 {:else}
-  {@const best = bestTierOf(guesses, answer)}
-  {@const closest = closestOf(guesses, answer)}
   <nav class="top">
     <button class="link" onclick={goHome}>← All measurements</button>
   </nav>
@@ -213,28 +263,41 @@
     <h2>{subjectOf(round.target.name)}, {round.target.measure}</h2>
     <p class="convention">{round.target.convention}</p>
 
-    <Reveal {round} guess={closest} ondone={() => (revealDone = true)} />
+    <Reveal {round} guess={closestOf(guesses, answer)} whole ondone={() => (revealDone = true)} />
 
     {#if revealDone}
-      <p class="total"><strong>{areaScore(guesses, answer)}</strong>/15 &nbsp; <span class="cells">{cellsOf(guesses, answer)}</span></p>
-      <h2>{TIER_NAMES[best]}</h2>
-      <p class="status-line" class:good={best >= 1}>{findingLine(dayIndex, best, guesses.length)}</p>
+      <p class="total"><strong>{scoreText(rs)}</strong></p>
+      <p class="cells">{cellsOf(rs)}</p>
+      {#if rs.peeled}
+        <div class="badge" role="img" aria-label="Achievement: the Golden Peel">
+          <span class="peel">🍌</span>
+          <span>
+            <span class="label">Achievement</span>
+            <strong>The Golden Peel</strong>
+          </span>
+        </div>
+      {/if}
+      <p class="status-line" class:good={rs.solvedAt !== null}>{findingLine(dayIndex, rs)}</p>
 
       <dl class="report">
         <dt>Finding</dt>
-        <dd><strong>{formatFinding(answer)} {banana.namePlural}</strong></dd>
-        <dt>Reference values</dt>
-        <dd>{subjectOf(round.target.name)}: {round.target.ref}. {banana.name}: {banana.ref}.</dd>
+        <dd><strong>{findingText(answer)} {banana.namePlural}</strong></dd>
+        <dt>Reference values <UnitToggle bind:system /></dt>
+        <dd>
+          {subjectOf(round.target.name)}: {referenceText(round.target, system)}. {banana.name}:
+          {referenceText(banana, system)}.
+        </dd>
       </dl>
 
       <ol class="history final" aria-label="Your estimates">
         {#each guesses as g, i}
-          {@const t = tierOf(g, answer)}
-          <li>
-            <span class="n">{i + 1}</span>
-            <span class="g">{fmt(g)}</span>
-            <span class="dir">{describeMiss(g, answer)}</span>
-            <span class="tier t{t}">{TIER_CELLS[t]} {t ? TIER_NAMES[t] : '—'}</span>
+          {@const f = rs.feedback[i]}
+          <li class={f.kind}>
+            <div class="row">
+              <span class="n">{i + 1}</span>
+              <span class="g">{fmt(g)}</span>
+              <span class="dir">{describeMiss(g, answer)}</span>
+            </div>
           </li>
         {/each}
       </ol>
@@ -260,17 +323,18 @@
     margin: 0 0 16px;
     color: var(--ink-soft);
   }
-  .tiers {
+  .legend {
     list-style: none;
     padding: 0;
     margin: 0 0 20px;
     display: grid;
-    gap: 4px;
+    gap: 2px;
     font-size: 0.95rem;
   }
-  .window {
+  .sym {
+    display: inline-block;
+    min-width: 3.2em;
     font-family: var(--mono);
-    color: var(--ink-soft);
   }
   .days {
     list-style: none;
@@ -284,23 +348,23 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     font-family: var(--mono);
   }
   .status {
     font-weight: 400;
     color: var(--ink-soft);
-  }
-  .lede {
-    margin-bottom: 12px;
+    white-space: nowrap;
   }
   .switch {
-    margin: 0 0 16px;
+    margin: 24px 0 0;
+    text-align: center;
   }
   .switch a {
     color: var(--ink-soft);
   }
   .foot {
-    margin-top: 32px;
+    margin-top: 12px;
     text-align: center;
   }
   .top {
@@ -334,6 +398,9 @@
     font-weight: 600;
     margin-top: 14px;
   }
+  .descriptor {
+    margin: 6px 0 0;
+  }
   .convention {
     margin: 2px 0 0;
     color: var(--ink-soft);
@@ -345,6 +412,23 @@
     font-size: 0.9rem;
     color: var(--ink-soft);
   }
+  .scale {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    border: 1.5px dashed var(--line);
+    border-radius: 4px;
+  }
+  .scale-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .scale ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-size: 0.92rem;
+  }
   .history {
     list-style: none;
     padding: 0;
@@ -353,14 +437,20 @@
     gap: 6px;
   }
   .history li {
-    display: grid;
-    grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
-    gap: 10px;
-    align-items: center;
     padding: 8px 10px;
     border: 1.5px solid var(--line);
     border-radius: 4px;
     background: #fbfaf5;
+  }
+  .history li.solved,
+  .history li.peel {
+    border-color: var(--good);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
   }
   .history .n {
     font-family: var(--mono);
@@ -372,22 +462,22 @@
     overflow-wrap: anywhere;
   }
   .history .dir {
-    font-size: 0.9rem;
+    font-family: var(--mono);
     white-space: nowrap;
-  }
-  .tier {
-    font-size: 0.85rem;
-    white-space: nowrap;
-    color: var(--ink-soft);
-  }
-  .tier.t1,
-  .tier.t2,
-  .tier.t3 {
-    color: var(--ink);
     font-weight: 600;
+  }
+  .clue {
+    margin: 4px 0 0 calc(1.5rem + 10px);
+    font-size: 0.88rem;
+    color: var(--ink-soft);
   }
   .history.final li {
     background: transparent;
+  }
+  .history.final .dir {
+    font-family: var(--sans);
+    font-weight: 400;
+    font-size: 0.9rem;
   }
   .status-line {
     margin: 14px 0 0;
@@ -405,6 +495,10 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
+  }
+  .range {
+    text-transform: none;
+    letter-spacing: 0;
   }
   .field {
     display: flex;
@@ -436,14 +530,38 @@
   }
   .total {
     font-family: var(--mono);
-    font-size: 1.3rem;
-    margin: 16px 0 4px;
+    margin: 16px 0 0;
   }
   .total strong {
-    font-size: 3rem;
+    font-size: 2.2rem;
   }
   .cells {
     font-size: 1.4rem;
+    margin: 4px 0 0;
+    letter-spacing: 0.1em;
+  }
+  .badge {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0 0;
+    padding: 10px 14px;
+    border: 2px solid #9a6f00;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #fff4c2, #f5c400);
+    color: #4a3500;
+    transform: rotate(-1.5deg);
+    width: fit-content;
+  }
+  .badge .peel {
+    font-size: 2rem;
+  }
+  .badge .label {
+    display: block;
+    color: #6b4e00;
+  }
+  .badge strong {
+    font-size: 1.2rem;
   }
   .report {
     display: grid;

@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { clearDay, copyText, loadGuesses, resolveVariant, saveGuesses } from './lib/client/storage'
+  import { clearDay, copyText, loadGuesses, loadSystem, resolveVariant, saveGuesses } from './lib/client/storage'
   import { DAYS } from './lib/domain/days'
+  import { referenceText } from './lib/domain/length'
   import { answerOf, describeMiss, formatFinding, parseGuess } from './lib/domain/measure'
   import { arrowOf, bandOf, ratingOf, scoreOf } from './lib/domain/scoring'
   import { rawResults, shareText, totalOf } from './lib/domain/share'
@@ -10,6 +11,8 @@ import Lineup from './lib/Lineup.svelte'
   import Reveal from './lib/Reveal.svelte'
 
   const variant = resolveVariant()
+  // D48: the unit choice made on the main game; this retired mode has no toggle of its own.
+  const system = loadSystem()
 
   let screen = $state<'home' | 'play' | 'results'>('home')
   let dayIndex = $state(0)
@@ -113,7 +116,7 @@ import Lineup from './lib/Lineup.svelte'
     </p>
   </header>
 
-  <p class="switch"><a href="./hilo.html">Try the higher/lower variant →</a></p>
+  <p class="switch"><a href="./index.html">← Back to the main game</a> · This five-round mode is retired (D35).</p>
 
   <ul class="days">
     {#each DAYS as _, i}
@@ -157,7 +160,7 @@ import Lineup from './lib/Lineup.svelte'
       <h2 class="request">{questionOf(round)}</h2>
       <p class="convention"><span class="label">Bureau convention</span> {capital(round.target.convention)}.</p>
       {#if variant === 'b'}
-        <p class="spec">A {unit.name} is {unit.ref}.</p>
+        <p class="spec">A {unit.name} is {referenceText(unit, system)}.</p>
       {/if}
     </section>
 
@@ -192,7 +195,7 @@ import Lineup from './lib/Lineup.svelte'
           <dt>Score</dt>
           <dd>{scoreOf(guess, answer)} &nbsp; {bananas(band)}</dd>
           <dt>Reference values</dt>
-          <dd>{subjectOf(round.target.name)}: {round.target.ref}. {unit.name}: {unit.ref}.</dd>
+          <dd>{subjectOf(round.target.name)}: {referenceText(round.target, system)}. {unit.name}: {referenceText(unit, system)}.</dd>
         </dl>
         <p class="status-line" class:good={band >= 3}>
           {statusLine(band, formatFinding(Math.abs(guess - answer)), unit.short)}

@@ -7,9 +7,11 @@ export default defineConfig({
   base: './',
   build: {
     rollupOptions: {
-      // Two pages: the five-round mode and the higher/lower variant (D30).
+      // The higher/lower game is the homepage (D35); the five-round mode is retired to legacy.html;
+      // hilo.html redirects old links to the homepage.
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        legacy: fileURLToPath(new URL('./legacy.html', import.meta.url)),
         hilo: fileURLToPath(new URL('./hilo.html', import.meta.url)),
       },
     },
