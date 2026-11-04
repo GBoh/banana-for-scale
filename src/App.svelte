@@ -11,7 +11,7 @@
   import { answerOf, describeMiss, formatFinding, parseGuess } from './lib/domain/measure'
   import { arrowOf, bandOf, ratingOf, scoreOf } from './lib/domain/scoring'
   import { rawResults, shareText, totalOf } from './lib/domain/share'
-  import { unitOf } from './lib/domain/units'
+  import { UNITS, unitOf } from './lib/domain/units'
   import { BUREAU_LINE, measurementNo, questionOf, statusLine, subjectOf } from './lib/domain/voice'
 import Lineup from './lib/Lineup.svelte'
   import Reveal from './lib/Reveal.svelte'
@@ -263,6 +263,13 @@ import Lineup from './lib/Lineup.svelte'
             {subjectOf(r.target.name)}: <strong>{formatFinding(a)}</strong> {unitOf(r).short}.
             You said {g.toLocaleString('en-US')}. Score {scoreOf(g, a)}.
           </span>
+          {#if chain && i > 0}
+            <!-- The same row back in bananas: the target, and the estimate times the unit's true size -->
+            <span class="detail in-bananas">
+              🍌 In bananas: <strong>{formatFinding(r.target.inches / UNITS.banana.inches)}</strong>.
+              Your estimate: {formatFinding((g * unitOf(r).inches) / UNITS.banana.inches)}.
+            </span>
+          {/if}
         </li>
       {/each}
     </ol>
@@ -451,6 +458,9 @@ import Lineup from './lib/Lineup.svelte'
   }
   .punchline {
     margin: 6px 0 0;
+  }
+  .in-bananas {
+    color: var(--ink);
   }
   .stats {
     color: var(--ink-soft);
