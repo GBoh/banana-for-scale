@@ -21,6 +21,13 @@
       blurb: 'Eight cards, one at a time. Place each on a size line that shows everything in bananas.',
     },
     {
+      href: './sortit.html',
+      name: 'Sort It',
+      tag: 'New · line them all up',
+      sample: 'Six things, smallest to biggest. "3 of 6 in the right place." Swap and try again.',
+      blurb: 'Swap cards into size order. The Bureau only says how many are right, never which. Six tries.',
+    },
+    {
       href: './overunder.html',
       name: 'Over or Under',
       tag: 'New · place your bets',
@@ -69,7 +76,7 @@
 <header class="home-head">
   <p class="label">International Bureau of Bananas</p>
   <h1>Banana for Scale</h1>
-  <p class="lede">Six ways to measure the world in bananas. The Bureau is testing all of them.</p>
+  <p class="lede">Seven ways to measure the world in bananas. The Bureau is testing all of them.</p>
 </header>
 
 {#each GROUPS as group}

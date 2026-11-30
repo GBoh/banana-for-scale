@@ -9,7 +9,7 @@ export type Variant = 'a' | 'b'
  * reworked game (D35–D47), saved under a new key because its days play different targets; 'chain'
  * the chain mode, where each target becomes the next round's unit.
  */
-export type Mode = 'day' | 'hilo' | 'hilo-v2' | 'chain' | 'lineup' | 'overunder' | 'whichone'
+export type Mode = 'day' | 'hilo' | 'hilo-v2' | 'chain' | 'lineup' | 'overunder' | 'whichone' | 'sortit'
 
 const dayKey = (day: number, mode: Mode = 'day') => `bfs-poc:${mode}:${day}`
 const VARIANT_KEY = 'bfs-poc:variant'

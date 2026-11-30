@@ -11,13 +11,14 @@ export default defineConfig({
     rollupOptions: {
       // The homepage picks a game: five measurements (classic.html), the daily banana (daily.html,
       // the higher/lower game), the chain (chain.html), or one of the comparison games (lineup.html,
-      // overunder.html, whichone.html). legacy.html and hilo.html redirect old links.
+      // sortit.html, overunder.html, whichone.html). legacy.html and hilo.html redirect old links.
       input: {
         main: page('index'),
         classic: page('classic'),
         daily: page('daily'),
         chain: page('chain'),
         lineup: page('lineup'),
+        sortit: page('sortit'),
         overunder: page('overunder'),
         whichone: page('whichone'),
         legacy: page('legacy'),
