@@ -6,6 +6,7 @@
 import { DAYS, type Round, type Target } from './days'
 import { answerOf } from './measure'
 import { measurementNo } from './voice'
+import { pick } from './random'
 
 export const MAX_GUESSES = 6
 
@@ -247,25 +248,6 @@ export const POOL: Target[] = [...new Map(DAYS.flat().map((r) => [r.target.name,
 export const HILO_DAY_COUNT = 14
 
 // A fixed seed so every player gets the same measurement for the same day number.
-function mulberry32(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-function pick<T>(items: T[], count: number, seed: number): T[] {
-  const rand = mulberry32(seed)
-  const copy = [...items]
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1))
-    ;[copy[i], copy[j]] = [copy[j], copy[i]]
-  }
-  return copy.slice(0, count)
-}
-
 export const HILO_DAYS: Round[] = pick(POOL, HILO_DAY_COUNT, 20261103).map((target) => ({
   unit: 'banana',
   target,

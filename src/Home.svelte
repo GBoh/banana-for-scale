@@ -1,9 +1,42 @@
 <!--
-  The homepage: a choice of three games while playtests decide between them. Each card shows a
-  sample of how its question reads, so a tester can tell them apart before playing.
+  The homepage: a choice of games while playtests decide between them. The newest prototypes, the
+  comparison games, come first; the estimate-a-number games follow. Each card shows a sample of how
+  its question reads, so a tester can tell them apart before playing.
 -->
 <script lang="ts">
-  const GAMES = [
+  interface Game {
+    href: string
+    name: string
+    tag: string
+    sample: string
+    blurb: string
+  }
+
+  const NEW: Game[] = [
+    {
+      href: './lineup.html',
+      name: 'The Lineup',
+      tag: 'New · put in order',
+      sample: 'Is the Titanic bigger than the Eiffel Tower? Put it on the line.',
+      blurb: 'Eight cards, one at a time. Place each on a size line that shows everything in bananas.',
+    },
+    {
+      href: './overunder.html',
+      name: 'Over or Under',
+      tag: 'New · place your bets',
+      sample: 'The line is 1,100 bananas for the Titanic. Over or under? Bet 1, 2 or 3.',
+      blurb: 'Five calls, a bunch of 10 bananas to bet with. Bet big when you are sure.',
+    },
+    {
+      href: './whichone.html',
+      name: 'Which One?',
+      tag: 'New · multiple choice',
+      sample: 'Which of these measures about 1,500 bananas?',
+      blurb: 'Five questions, four choices each. All four sizes are revealed after every pick.',
+    },
+  ]
+
+  const EARLIER: Game[] = [
     {
       href: './classic.html',
       name: 'Five Measurements',
@@ -21,32 +54,43 @@
     {
       href: './chain.html',
       name: 'The Chain',
-      tag: 'New',
+      tag: 'Each answer is the next unit',
       sample: 'Bananas into Robert Wadlow, then Wadlows into Sue the T. rex, then Sues into the Saturn V…',
       blurb: 'Five measurements. Each thing you measure becomes the next unit. Decimals welcome.',
     },
+  ]
+
+  const GROUPS = [
+    { title: 'Comparison games', note: 'No numbers to type: compare, bet or pick.', games: NEW },
+    { title: 'Estimation games', note: 'Type how many.', games: EARLIER },
   ]
 </script>
 
 <header class="home-head">
   <p class="label">International Bureau of Bananas</p>
   <h1>Banana for Scale</h1>
-  <p class="lede">Three ways to measure the world in bananas. The Bureau is testing all of them.</p>
+  <p class="lede">Six ways to measure the world in bananas. The Bureau is testing all of them.</p>
 </header>
 
-<ul class="games">
-  {#each GAMES as game}
-    <li>
-      <a class="game card" href={game.href}>
-        <span class="label">{game.tag}</span>
-        <strong class="name">{game.name}</strong>
-        <span class="sample">“{game.sample}”</span>
-        <span class="blurb">{game.blurb}</span>
-        <span class="go">Play →</span>
-      </a>
-    </li>
-  {/each}
-</ul>
+{#each GROUPS as group}
+  <section class="group">
+    <h2 class="group-title">{group.title}</h2>
+    <p class="group-note">{group.note}</p>
+    <ul class="games">
+      {#each group.games as game}
+        <li>
+          <a class="game card" href={game.href}>
+            <span class="label">{game.tag}</span>
+            <strong class="name">{game.name}</strong>
+            <span class="sample">“{game.sample}”</span>
+            <span class="blurb">{game.blurb}</span>
+            <span class="go">Play →</span>
+          </a>
+        </li>
+      {/each}
+    </ul>
+  </section>
+{/each}
 
 <p class="label foot">Proof of concept</p>
 
@@ -58,6 +102,17 @@
   .lede {
     margin: 0 0 20px;
     color: var(--ink-soft);
+  }
+  .group + .group {
+    margin-top: 28px;
+  }
+  .group-title {
+    font-size: 1.1rem;
+  }
+  .group-note {
+    margin: 2px 0 10px;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
   }
   .games {
     list-style: none;
