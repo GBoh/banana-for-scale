@@ -1,0 +1,1 @@
+function u(n){return()=>{n=n+1831565813|0;let t=Math.imul(n^n>>>15,1|n);return t=t+Math.imul(t^t>>>7,61|t)^t,((t^t>>>14)>>>0)/4294967296}}function c(n,t){const r=[...n];for(let o=r.length-1;o>0;o--){const l=Math.floor(t()*(o+1));[r[o],r[l]]=[r[l],r[o]]}return r}const i=(n,t,r)=>c(n,u(r)).slice(0,t);export{u as m,i as p,c as s};
